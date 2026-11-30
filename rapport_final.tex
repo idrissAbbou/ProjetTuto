@@ -1,0 +1,380 @@
+\documentclass[12pt,a4paper]{article}
+
+% --- Packages de base ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+
+% --- Packages Scientifiques et Graphiques ---
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+
+% --- Configuration TikZ pour l'architecture ---
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows, positioning}
+
+\tikzstyle{startstop} = [rectangle, rounded corners, minimum width=3cm, minimum height=1cm,text centered, draw=black, fill=blue!10]
+\tikzstyle{process} = [rectangle, minimum width=3.5cm, minimum height=1cm, text centered, text width=4cm, draw=black, fill=orange!10]
+\tikzstyle{decision} = [diamond, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=green!10]
+\tikzstyle{arrow} = [thick,->,>=stealth]
+
+% --- Configuration du code ---
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codeblue}{rgb}{0.13,0.13,1}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+
+\lstset{
+    backgroundcolor=\color{gray!5},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{codeblue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{purple},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=4
+}
+
+\title{Rapport de Projet : Détection de Fraude Financière par Apprentissage Automatique}
+\author{Projet de Fin d'Études / Projet d'Ingénierie}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+L'essor des services financiers mobiles s'accompagne d'une sophistication croissante de la criminalité financière. Ce rapport présente la conception d'un pipeline complet de détection de fraude en temps réel reposant sur le jeu de données simulé PaySim. En exploitant l'ingénierie de caractéristiques métiers complexes, notamment les indicateurs d'erreur de solde, et des stratégies rigoureuses de gestion du déséquilibre extrême de classes, nous comparons les performances opérationnelles d'un modèle Random Forest sous-échantillonné et d'un classifieur XGBoost pondéré. XGBoost se distingue comme modèle de production avec un score $F_1$ de 99,00\% et un PR-AUC de 0,9982. Ce système a été déployé avec succès via une API REST sous Flask connectée à des tableaux de bord interactifs de test.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+% --------------------------------------------------
+\section{Introduction}
+% --------------------------------------------------
+
+\subsection{Contexte de la détection de fraude}
+L'avènement des technologies financières (FinTech) et la dématérialisation des moyens de paiement ont profondément transformé l'économie mondiale. En particulier, dans les pays en développement, les services de transfert de fonds et de paiement par téléphonie mobile (couramment appelés \textit{Mobile Money}) ont favorisé une inclusion financière sans précédent. 
+
+Cependant, cette transition numérique rapide s'est accompagnée d'une recrudescence des activités frauduleuses. La fraude financière ne menace pas seulement la rentabilité des opérateurs de télécommunications et des banques, elle érode également la confiance globale des usagers dans l'écosystème numérique.
+
+\subsection{Importance économique et technologique}
+Les pertes financières mondiales imputables aux fraudes transactionnelles représentent des dizaines de milliards de dollars chaque année. Pour les institutions financières, le coût ne se limite pas aux pertes sèches ; il englobe le coût de la mise en conformité réglementaire, la gestion des litiges, la charge de travail des analystes et la perte d'utilisateurs. 
+
+Sur le plan technologique, les systèmes historiques reposant sur des moteurs de règles fixes (par exemple, \textit{"bloquer toute transaction supérieure à 10~000 EUR"}) sont obsolètes face aux techniques d'ingénierie sociale et d'usurpation d'identité. Les fraudeurs contournent aisément ces barrières statiques. L'apprentissage automatique (\textit{Machine Learning}) s'impose ainsi comme l'unique réponse viable, permettant d'identifier en temps réel des schémas d'activité déviants au sein de millions de transactions.
+
+\subsection{Objectifs du projet}
+Ce projet vise à modéliser, implémenter et évaluer un système décisionnel automatisé et robuste pour la détection de transactions frauduleuses. Les sous-objectifs sont les suivants :
+\begin{enumerate}
+    \item Réaliser une analyse exploratoire de données (EDA) sur un flux simulé de 6,3 millions de transactions.
+    \item Effectuer une ingénierie de caractéristiques pertinentes s'appuyant sur la comptabilité double pour isoler les anomalies comportementales.
+    \item Implémenter et évaluer deux stratégies d'apprentissage supervisé gérant le déséquilibre de classe : le sous-échantillonnage aléatoire pour une forêt aléatoire (\textit{Random Forest}) et la pondération des classes pour le boosting de gradient (\textit{XGBoost}).
+    \item Développer et déployer une API REST à faible latence sous Flask capable de traiter les requêtes d'inférence en temps réel.
+\end{enumerate}
+
+\subsection{Problématique}
+La principale contrainte scientifique de ce projet est le \textbf{déséquilibre extrême des classes} : les transactions frauduleuses ne constituent qu'une infime proportion ($< 0,13\%$) du jeu de données. L'enjeu est donc d'éviter le piège de la justesse globale (\textit{Accuracy}) et d'entraîner un modèle qui maximise simultanément la sensibilité (\textit{Recall}) et la précision (\textit{Precision}), afin de limiter à la fois les fraudes manquées et le bruit opérationnel (fausses alertes).
+
+---
+
+% --------------------------------------------------
+\section{Description du jeu de données}
+% --------------------------------------------------
+
+\subsection{Présentation du dataset}
+Le projet s'appuie sur le jeu de données issu du simulateur \textbf{PaySim} (nommé \texttt{AIML Dataset.csv}). Ce simulateur reproduit le comportement de transactions de paiement mobile réelles en y injectant une proportion contrôlée d'activités malveillantes. L'échantillon brut totalise \textbf{6~362~620 transactions} s'étendant sur 30 jours fictifs.
+
+\subsection{Description des variables}
+Chaque transaction est modélisée par 11 attributs décrits dans le tableau \ref{tab:variables}.
+
+\begin{table}[h!]
+\centering
+\caption{Description des variables du dataset PaySim}
+\label{tab:variables}
+\begin{tabular}{llp{9.5cm}}
+\toprule
+\textbf{Variable} & \textbf{Type} & \textbf{Description} \\
+\midrule
+\texttt{step} & Entier & Pas de temps de la simulation (1 step = 1 heure). \\
+\texttt{type} & Catégoriel & Type de transaction (\texttt{CASH\_IN}, \texttt{CASH\_OUT}, \texttt{DEBIT}, \texttt{PAYMENT}, \texttt{TRANSFER}). \\
+\texttt{amount} & Décimal & Montant en unités de devise locale. \\
+\texttt{nameOrig} & Texte & Identifiant du compte émetteur. \\
+\texttt{oldbalanceOrg} & Décimal & Solde initial du compte émetteur avant opération. \\
+\texttt{newbalanceOrig} & Décimal & Solde final du compte émetteur après opération. \\
+\texttt{nameDest} & Texte & Identifiant du compte destinataire. \\
+\texttt{oldbalanceDest} & Décimal & Solde initial du compte destinataire avant opération. \\
+\texttt{newbalanceDest} & Décimal & Solde final du compte destinataire après opération. \\
+\texttt{isFraud} & Binaire & Variable cible (1 = Fraude, 0 = Légitime). \\
+\texttt{isFlaggedFraud} & Binaire & Règle métier : signale les transferts $> 200~000$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analyse du déséquilibre des classes}
+L'analyse statistique de la variable cible \texttt{isFraud} met en lumière la rareté intrinsèque de la fraude :
+\begin{itemize}
+    \item \textbf{Transactions légitimes (\texttt{isFraud} = 0)} : 6~354~407 (soit 99,8709\%)
+    \item \textbf{Transactions frauduleuses (\texttt{isFraud} = 1)} : 8~213 (soit 0,1291\%)
+\end{itemize}
+Ce déséquilibre rend toute classification standard inefficace sans traitement préalable ou pondération spécifique de la fonction de coût.
+
+\subsection{Statistiques descriptives}
+L'étude des montants montre que l'activité frauduleuse se caractérise par des transactions financières massives. Alors que le montant moyen d'une transaction légitime est de $179~861,90$ unités, la moyenne des transactions frauduleuses s'élève à $1~467~967,30$ unités, atteignant régulièrement le plafond de simulation de $10~000~000$ unités.
+
+---
+
+% --------------------------------------------------
+\section{Analyse exploratoire des données (EDA)}
+% --------------------------------------------------
+
+L'exploration détaillée effectuée dans le notebook \texttt{EDA\_AIML\_Dataset.ipynb} a mis en avant les faits stylisés suivants :
+
+\subsection{Analyse par type de transaction}
+La fraude n'est pas distribuée uniformément sur tous les types d'opérations. Elle se concentre exclusivement sur deux catégories :
+\begin{itemize}
+    \item \textbf{\texttt{TRANSFER}} : 4~097 cas de fraude.
+    \item \textbf{\texttt{CASH\_OUT}} : 4~116 cas de fraude.
+\end{itemize}
+Les types \texttt{CASH\_IN}, \texttt{DEBIT} et \texttt{PAYMENT} ne contiennent absolument aucune transaction frauduleuse. 
+
+Cette observation valide l'hypothèse comportementale suivante : le fraudeur transfère d'abord les fonds de sa victime vers un compte temporaire (\texttt{TRANSFER}), puis retire immédiatement l'argent en espèces auprès d'un point physique (\texttt{CASH\_OUT}) pour anonymiser la transaction.
+
+\subsection{Analyse des anomalies de solde}
+L'EDA a mis en évidence une incohérence majeure dans les balances. Pour de nombreuses transactions frauduleuses, le solde initial de la victime (\texttt{oldbalanceOrg}) est intégralement transféré, laissant \texttt{newbalanceOrig} à exactement 0.0. De l'autre côté, le solde du destinataire (\texttt{oldbalanceDest} et \texttt{newbalanceDest}) reste à 0.0, en particulier lorsque le destinataire est identifié comme un compte marchand (préfixe "M"). Ces disparités comptables constituent des signaux prédictifs très forts.
+
+---
+
+% --------------------------------------------------
+\section{Prétraitement des données}
+% --------------------------------------------------
+
+Le pipeline de nettoyage et de préparation des données comprend plusieurs étapes clés :
+
+\subsection{Nettoyage et élimination des variables d'identification}
+Les colonnes \texttt{nameOrig} et \texttt{nameDest} représentent des chaînes de caractères uniques à très haute cardinalité. Conserver ces variables mènerait inévitablement à du surapprentissage. Elles ont donc été exclues. La variable temporelle \texttt{step} a également été écartée du modèle de référence pour assurer la stabilité temporelle des prédictions.
+
+\subsection{Encodage des variables catégorielles}
+La variable nominale \texttt{type} a été encodée à l'aide d'un encodage disjonctif complet (\textit{One-Hot Encoding}), générant cinq nouvelles variables binaires (\texttt{type\_CASH\_IN}, \texttt{type\_CASH\_OUT}, etc.).
+
+\subsection{Gestion du déséquilibre des classes}
+Deux approches méthodologiques complémentaires ont été mises en œuvre :
+\begin{enumerate}
+    \item \textbf{Random Under-Sampling (pour Random Forest)} : La classe majoritaire a été sous-échantillonnée aléatoirement au niveau d'entraînement afin d'égaler le volume de la classe minoritaire. La base d'entraînement équilibrée qui en résulte contient 13~140 transactions, ce qui accélère considérablement la vitesse d'apprentissage de l'arbre.
+    \item \textbf{Pondération du coût (pour XGBoost)} : Le modèle XGBoost a été entraîné sur la base d'entraînement non filtrée (5~090~096 lignes) en spécifiant l'hyperparamètre \texttt{scale\_pos\_weight} fixé à $773.7$, ce qui correspond au rapport mathématique entre les observations légitimes et frauduleuses.
+\end{enumerate}
+
+\subsection{Séparation Train/Test}
+Le jeu de données complet a été scindé de manière stratifiée en 80\% d'entraînement (5~090~096 lignes) et 20\% de test (1~272~524 lignes). L'ensemble de test a été isolé de tout traitement afin de simuler l'évaluation objective du système en situation réelle.
+
+---
+
+% --------------------------------------------------
+\section{Feature Engineering}
+% --------------------------------------------------
+
+Afin d'aider les arbres de décision à modéliser la logique des soldes, nous avons créé deux variables synthétiques fondamentales basées sur la double comptabilité transactionnelle.
+
+\subsection{Formulations mathématiques}
+
+L'erreur de balance de l'expéditeur (\texttt{errorBalanceOrig}) s'exprime par :
+\begin{equation}
+    \text{errorBalanceOrig} = \text{newbalanceOrig} + \text{amount} - \text{oldbalanceOrg}
+\end{equation}
+
+L'erreur de balance du destinataire (\texttt{errorBalanceDest}) s'exprime par :
+\begin{equation}
+    \text{errorBalanceDest} = \text{oldbalanceDest} + \text{amount} - \text{newbalanceDest}
+\end{equation}
+
+\subsection{Intuition et valeur métier}
+Pour une transaction financière valide, les deux équations devraient idéalement donner un résultat égal à zéro : ce qui est retiré d'un compte doit correspondre au débit réel, et ce qui est crédité doit correspondre au montant envoyé. 
+
+Cependant, dans le cas d'une fraude :
+\begin{itemize}
+    \item L'émetteur a souvent un solde initial insuffisant pour couvrir le transfert, créant une anomalie comptable majeure captée par $\text{errorBalanceOrig} \neq 0$.
+    \item Le destinataire (souvent un compte temporaire ou fictif) présente une hausse de solde qui ne correspond pas du tout au montant officiellement déclaré dans $\text{amount}$, ce qui se traduit par $\text{errorBalanceDest} \neq 0$.
+\end{itemize}
+Ces caractéristiques métier permettent aux modèles de séparer instantanément les profils frauduleux sans nécessiter de calcul de statistiques temporelles lourdes.
+
+---
+
+% --------------------------------------------------
+\section{Modèles de Machine Learning}
+% --------------------------------------------------
+
+Les deux modèles principaux évalués au cours du projet sont :
+
+\subsection{Random Forest (Forêt Aléatoire)}
+Le Random Forest est un algorithme basé sur le principe du \textit{bagging}. Il agrège les prédictions de plusieurs arbres de décision indépendants entraînés sur des échantillons bootstrappés du jeu d'entraînement. La randomisation s'effectue également sur les variables analysées lors de chaque scission de nœud.
+\begin{itemize}
+    \item \textbf{Avantages} : Très robuste aux valeurs aberrantes, n'exige pas de normalisation des variables et résiste naturellement au surapprentissage.
+    \item \textbf{Inconvénients} : La taille du modèle sérialisé peut être importante, et le temps d'inférence s'accroît linéairement avec la profondeur et le nombre d'arbres.
+    \item \textbf{Hyperparamètres} : \texttt{n\_estimators=200}, \texttt{max\_depth=12}, \texttt{class\_weight="balanced"}.
+\end{itemize}
+
+\subsection{XGBoost (Extreme Gradient Boosting)}
+XGBoost s'appuie sur le \textit{boosting} de gradient. Au lieu de construire des arbres indépendants en parallèle, il construit des arbres séquentiellement. Chaque nouvel arbre tente de corriger les résidus d'erreur des étapes précédentes en minimisant une fonction objectif régularisée.
+\begin{itemize}
+    \item \textbf{Avantages} : Modélisation extrêmement précise grâce à la régularisation $L_1$ and $L_2$, gestion optimisée de la mémoire et rapidité de calcul sur des gros volumes de données.
+    \item \textbf{Inconvénients} : Sensible au bruit si les paramètres ne sont pas bien régulés.
+    \item \textbf{Hyperparamètres} : \texttt{n\_estimators=500}, \texttt{max\_depth=6}, \\ \texttt{learning\_rate=0.05}, \texttt{scale\_pos\_weight=773.7}.
+\end{itemize}
+
+---
+
+% --------------------------------------------------
+\section{Évaluation des performances}
+% --------------------------------------------------
+
+Les métriques d'évaluation sont calculées à partir de la matrice de confusion et définies mathématiquement comme suit :
+
+\subsection{Formules mathématiques}
+
+La \textbf{Précision} représente le taux de vrais positifs parmi l'ensemble des détections :
+\begin{equation}
+    \text{Precision} = \frac{TP}{TP + FP}
+\end{equation}
+
+Le \textbf{Rappel} mesure la capacité à capter toutes les transactions frauduleuses réelles :
+\begin{equation}
+    \text{Recall} = \frac{TP}{TP + FN}
+\end{equation}
+
+Le \textbf{Score $F_1$} représente la moyenne harmonique de ces deux métriques :
+\begin{equation}
+    F_1 = 2 \times \frac{\text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}}
+\end{equation}
+
+L'aire sous la courbe Précision-Rappel (\textbf{PR-AUC}) est retenue comme le critère de comparaison principal car elle n'est pas biaisée par le volume massif des vrais négatifs de la classe légitime.
+
+---
+
+% --------------------------------------------------
+\section{Comparaison des modèles}
+% --------------------------------------------------
+
+Les résultats obtenus sur l'échantillon de test (comprenant 1~272~524 transactions dont 1~643 fraudes réelles) sont résumés dans le tableau \ref{tab:comparaison}.
+
+\begin{table}[h!]
+\centering
+\caption{Comparaison des performances sur le jeu de test}
+\label{tab:comparaison}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Métrique} & \textbf{Random Forest (RUS)} & \textbf{XGBoost (Pondéré)} \\
+\midrule
+PR-AUC & \textbf{0,9986} & 0,9982 \\
+F1-Score & 0,9203 & \textbf{0,9900} \\
+Recall & \textbf{0,9982} & 0,9976 \\
+Precision & 0,8537 & \textbf{0,9826} \\
+Faux Positifs (alertes inutiles) & $\approx$ 280 & \textbf{29} \\
+Faux Négatifs (fraudes manquées) & \textbf{3} & 4 \\
+Temps d'apprentissage & \textbf{Quelques secondes} & Quelques minutes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Justification opérationnelle du modèle Champion}
+Le modèle Random Forest sous-échantillonné affiche le meilleur Rappel absolu en ne laissant passer que 3 fraudes (contre 4 pour XGBoost). Cependant, sa Précision est nettement inférieure (85,37\% contre 98,26\%). 
+
+Dans un contexte de production réelle :
+\begin{itemize}
+    \item Le Random Forest génère 280 fausses alertes sur le jeu de test.
+    \item XGBoost ne génère que \textbf{29 fausses alertes}.
+\end{itemize}
+Pour les équipes de conformité, XGBoost réduit par dix le coût opérationnel lié à l'examen manuel des dossiers suspects tout en assurant une détection de 99,76\% des activités frauduleuses. XGBoost est donc désigné comme le \textbf{modèle champion}.
+
+---
+
+% --------------------------------------------------
+\section{Architecture du système final}
+% --------------------------------------------------
+
+Le prototype industriel a été implémenté selon une architecture à services découplés.
+
+\subsection{Schéma conceptuel}
+La figure \ref{fig:architecture} illustre le parcours d'une transaction de sa soumission jusqu'au diagnostic final.
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[node distance=1.5cm]
+    \node (client) [startstop] {Application Client};
+    \node (api) [process, below=of client] {API Flask (api.py)};
+    \node (feat) [process, below=of api] {Calcul des features (build\_features)};
+    \node (model) [decision, below=of feat] {Modèle XGBoost (joblib)};
+    \node (response) [startstop, below=of model] {Réponse JSON};
+    
+    \draw [arrow] (client) -- node[anchor=west] {POST JSON} (api);
+    \draw [arrow] (api) -- (feat);
+    \draw [arrow] (feat) -- (model);
+    \draw [arrow] (model) -- node[anchor=west] {Inférence} (response);
+\end{tikzpicture}
+\caption{Architecture du pipeline de prédiction temps réel}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Implémentation technique}
+L'API REST est hébergée par le script \texttt{api.py} codé sous Flask. À chaque réception d'un événement au format JSON :
+\begin{enumerate}
+    \item La fonction de prétraitement calcule de manière synchrone $\text{errorBalanceOrig}$ et $\text{errorBalanceDest}$.
+    \item Le modèle sérialisé cible (\texttt{xgboost.pkl} ou \texttt{random\_forest.pkl}) est appelé de manière paresseuse (\textit{lazy-loaded}) afin de préserver la RAM globale de la machine d'hébergement.
+    \item L'API renvoie le diagnostic avec le format suivant :
+\end{enumerate}
+
+\begin{lstlisting}[language=json, caption=Exemple de réponse de l'API REST]
+{
+  "fraud": true,
+  "probability": 0.9985
+}
+\end{lstlisting}
+
+\subsection{Plateforme multi-utilisateurs (Dashboard)}
+Afin de rendre le modèle accessible et démontrable en conditions réelles, une application web complète a été développée avec le framework Python \textbf{Flask} et une base de données \textbf{MySQL} (\texttt{fraud\_db}).
+\begin{itemize}
+    \item \textbf{Portail Utilisateur} : Chaque client dispose d'un espace sécurisé avec un solde virtuel. Il peut émettre des requêtes de transfert (\texttt{PAYMENT}, \texttt{TRANSFER}, \texttt{CASH\_OUT}...) vers d'autres utilisateurs. Le système valide la disponibilité des fonds avant d'invoquer le modèle via l'API.
+    \item \textbf{Moniteur Administrateur} : Un tableau de bord global affiche en temps réel l'ensemble du flux transactionnel. Chaque opération est enrichie de son \textbf{score de probabilité de fraude} calculé instantanément par XGBoost. Des indicateurs visuels (jauges de couleur) facilitent la supervision et la prise de décision.
+\end{itemize}
+Cette architecture valide la faisabilité d'une intégration de bout en bout, transformant un modèle d'apprentissage automatique théorique en un véritable outil de conformité opérationnel.
+
+---
+
+% --------------------------------------------------
+\section{Perspectives Deep Learning}
+% --------------------------------------------------
+
+Pour dépasser les limites des modèles d'arbres, plusieurs pistes en apprentissage profond (\textit{Deep Learning}) sont envisagées :
+
+\subsection{Autoencodeurs pour l'apprentissage non supervisé}
+Les autoencodeurs permettent d'apprendre des représentations compressées des données. Entraînés uniquement sur les transactions légitimes, ils apprennent à reconstruire fidèlement ce comportement. Face à une fraude, l'erreur de reconstruction sera très élevée, permettant d'identifier des types de fraudes totalement inédits (\textit{Zero-Day}).
+
+\subsection{Réseaux de neurones récurrents (LSTM)}
+La structure temporelle du jeu de données suggère d'utiliser des réseaux LSTM. Au lieu d'analyser chaque transaction séparément, le LSTM pourrait modéliser le comportement séquentiel d'un utilisateur sur une période donnée pour détecter des anomalies de vitesse ou des changements soudains de comportement.
+
+\subsection{Réseaux de neurones sur graphes (GNN)}
+En modélisant les comptes sous forme de nœuds et les transactions sous forme de liens orientés, les réseaux GNN peuvent apprendre l'empreinte structurelle des comptes de destination, facilitant le démantèlement de réseaux de comptes mulets et de blanchiment.
+
+---
+
+% --------------------------------------------------
+\section{Conclusion}
+% --------------------------------------------------
+
+Ce projet démontre l'efficacité opérationnelle des modèles d'apprentissage automatique supervisé pour la détection de la fraude dans les systèmes Mobile Money. Grâce à l'introduction intelligente des variables d'erreur de solde, le modèle XGBoost s'établit comme une solution championne offrant un excellent équilibre entre détection et faux positifs. Le déploiement sous forme d'API Flask permet une intégration aisée dans des infrastructures transactionnelles réelles. Les travaux futurs s'orienteront vers la mise en place d'un pipeline MLOps de réentraînement continu pour prévenir la dérive du concept.
+
+\end{document}

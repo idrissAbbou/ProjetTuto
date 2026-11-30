@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XGBoost - Fraud Detection</title>
+  <meta name="description" content="Test the XGBoost fraud detection model and view live performance metrics." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #111827;
+      --surface:  #1f2937;
+      --border:   #374151;
+      --primary:  #3b82f6; /* Blue */
+      --secondary:#9ca3af; /* Grey */
+      --muted:    #6b7280;
+      --text:     #f3f4f6;
+      --radius:   12px;
+    }
+    body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+    nav {
+      background:var(--surface);
+      border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between;
+      padding:0 2rem; height:64px;
+    }
+    .nav-brand { font-weight:700; font-size:1.1rem; letter-spacing:.5px; color:var(--primary); }
+    .nav-badge {
+      background:rgba(59,130,246,0.15);
+      border:1px solid var(--primary);
+      color:var(--primary); padding:.25rem .75rem; border-radius:99px; font-size:.75rem; font-weight:600;
+    }
+    .nav-links { display:flex; gap:1rem; }
+    .nav-links a {
+      color:var(--muted); text-decoration:none; font-size:.875rem; padding:.4rem .8rem;
+      border-radius:8px; transition:.2s;
+    }
+    .nav-links a:hover { background:var(--border); color:var(--text); }
+    .nav-links a.active { background:rgba(59,130,246,0.15); color:var(--primary); }
+
+    .container { max-width:1200px; margin:0 auto; padding:2rem 1.5rem; }
+    .section-header { margin-bottom:1.5rem; }
+    .section-header h2 { font-size:1.5rem; font-weight:700; margin-bottom:.25rem; }
+    .section-header p  { color:var(--muted); font-size:.875rem; }
+
+    .metrics-grid { display:flex; flex-wrap:wrap; justify-content:center; gap:1.5rem; margin-bottom:2rem; }
+    .metric-card {
+      flex: 1 1 200px; max-width: 260px; text-align: center;
+      background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+      padding:1.25rem 1.5rem; transition:.3s;
+    }
+    .metric-card:hover { border-color:var(--primary); transform:translateY(-2px); box-shadow:0 8px 24px #0004; }
+    .metric-label { font-size:.75rem; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); margin-bottom:.5rem; }
+    .metric-value { font-size:2rem; font-weight:700; line-height:1; color:var(--primary); }
+    .metric-sub  { font-size:.75rem; color:var(--muted); margin-top:.4rem; }
+
+    .progress-row { margin:1.5rem 0; }
+    .progress-label { display:flex; justify-content:space-between; font-size:.8rem; color:var(--muted); margin-bottom:.4rem; }
+    .progress-track { background:var(--border); border-radius:99px; height:8px; overflow:hidden; }
+    .progress-fill  { height:100%; border-radius:99px; transition:width 1.2s cubic-bezier(.4,0,.2,1); background:var(--primary); }
+
+    .info-box {
+      background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+      padding:1.25rem 1.5rem; margin-bottom:0; display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:1rem;
+    }
+    .info-item .label { font-size:.7rem; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
+    .info-item .value { font-size:.95rem; font-weight:600; margin-top:.2rem; color:var(--secondary); }
+
+    .panel {
+      background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+      padding:1.5rem; margin-bottom:2rem;
+    }
+    .panel h3 { font-size:1.1rem; font-weight:600; margin-bottom:1.25rem; }
+
+    .form-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:1rem; }
+    label { display:block; font-size:.8rem; color:var(--muted); margin-bottom:.35rem; }
+    select, input[type=number] {
+      width:100%; background:var(--bg); border:1px solid var(--border); border-radius:8px;
+      color:var(--text); padding:.6rem .85rem; font-size:.875rem; transition:.2s;
+    }
+    select:focus, input[type=number]:focus {
+      outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(59,130,246,0.25);
+    }
+
+    .btn {
+      display:inline-flex; align-items:center; gap:.5rem;
+      background:var(--primary);
+      color:#fff; border:none; border-radius:8px; padding:.7rem 1.5rem;
+      font-size:.875rem; font-weight:600; cursor:pointer; transition:.2s;
+      margin-top:1.25rem;
+    }
+    .btn:hover { background:#2563eb; transform:translateY(-1px); }
+    .btn:active{ transform:none; }
+    .btn:disabled { opacity:.5; cursor:not-allowed; }
+    
+    .btn-secondary {
+      background:var(--surface); border:1px solid var(--border); color:var(--text);
+    }
+    .btn-secondary:hover { background:var(--border); border-color:var(--secondary); }
+
+    .result-box {
+      margin-top:1.25rem; border-radius:8px; padding:1rem 1.25rem;
+      border:1px solid var(--border); display:none;
+    }
+    .result-box.visible { display:block; }
+    .result-box.safe   { border-color:var(--border); background:var(--surface); }
+    .result-box.fraud  { border-color:var(--primary); background:rgba(59,130,246,0.1); }
+    .result-title { font-size:1.2rem; font-weight:700; display:flex; align-items:center; gap:.5rem; }
+    .result-title.safe  { color:var(--secondary); }
+    .result-title.fraud { color:var(--primary); }
+    .result-prob  { font-size:.85rem; color:var(--muted); margin-top:.35rem; }
+    .prob-bar-wrap { margin-top:.75rem; }
+    .prob-bar-fill { height:10px; border-radius:99px; background:var(--border); overflow:hidden; }
+    .prob-bar-fill .fill { height:100%; border-radius:99px; transition:width .8s ease; }
+
+    .spinner {
+      width:18px; height:18px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff;
+      border-radius:50%; animation:spin .6s linear infinite; display:none;
+    }
+    .btn.loading .spinner { display:inline-block; }
+    .btn.loading .btn-label { display:none; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* compare badge */
+    .compare-strip {
+      background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+      padding:1rem 1.5rem; margin-bottom:2rem;
+      display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:1rem;
+    }
+    .compare-col { text-align:center; }
+    .compare-col .label { font-size:.7rem; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
+    .compare-col .val   { font-size:1.5rem; font-weight:700; margin-top:.2rem; color:var(--secondary); }
+    .compare-vs { color:var(--muted); font-weight:600; }
+    .vs-divider { width:1px; height:48px; background:var(--border); margin:0 auto; }
+
+    footer { text-align:center; padding:1.5rem; color:var(--muted); font-size:.8rem; border-top:1px solid var(--border); margin-top:2rem; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand">FraudDetect</span>
+  <div class="nav-links">
+    <a href="index_rf.html">Random Forest</a>
+    <a href="index_xgb.html" class="active">XGBoost</a>
+  </div>
+  <span class="nav-badge">PaySim Dataset</span>
+</nav>
+
+<div class="container">
+
+  <div class="section-header" style="margin-top:1.5rem">
+    <h2>XGBoost - Fraud Detection</h2>
+    <p>Trained with <strong>scale_pos_weight = 773.7</strong> on the full PaySim dataset - 12 features</p>
+  </div>
+
+  <!-- Metric Cards -->
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">PR-AUC</div>
+      <div class="metric-value" id="m-prauc">-</div>
+      <div class="metric-sub">Precision-Recall Area</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">F1-Score</div>
+      <div class="metric-value" id="m-f1">-</div>
+      <div class="metric-sub">Harmonic mean P-R</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Recall</div>
+      <div class="metric-value" id="m-recall">-</div>
+      <div class="metric-sub">Frauds detected</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Precision</div>
+      <div class="metric-value" id="m-precision">-</div>
+      <div class="metric-sub">Alerts that are real</div>
+    </div>
+  </div>
+
+  <!-- Model Comparison strip -->
+  <div class="compare-strip">
+    <div class="compare-col">
+      <div class="label">Random Forest F1</div>
+      <div class="val">0.9203</div>
+    </div>
+    <div>
+      <div class="compare-vs" style="text-align:center">vs</div>
+      <div class="vs-divider"></div>
+    </div>
+    <div class="compare-col">
+      <div class="label">XGBoost F1</div>
+      <div class="val" id="cmp-f1" style="color:var(--primary)">-</div>
+    </div>
+  </div>
+
+  <!-- Progress bars -->
+  <div class="panel">
+    <h3>Performance Breakdown</h3>
+    <div class="progress-row">
+      <div class="progress-label"><span>PR-AUC</span><span id="pb-prauc">-</span></div>
+      <div class="progress-track"><div class="progress-fill" id="fill-prauc" style="width:0%"></div></div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-label"><span>F1-Score</span><span id="pb-f1">-</span></div>
+      <div class="progress-track"><div class="progress-fill" id="fill-f1" style="width:0%"></div></div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-label"><span>Recall</span><span id="pb-recall">-</span></div>
+      <div class="progress-track"><div class="progress-fill" id="fill-recall" style="width:0%"></div></div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-label"><span>Precision</span><span id="pb-precision">-</span></div>
+      <div class="progress-track"><div class="progress-fill" id="fill-precision" style="width:0%"></div></div>
+    </div>
+
+    <div style="margin-top:1.5rem">
+      <div class="metric-label" style="margin-bottom:.75rem">Dataset Info</div>
+      <div class="info-box">
+        <div class="info-item"><div class="label">Strategy</div><div class="value" id="d-strategy">-</div></div>
+        <div class="info-item"><div class="label">Train size</div><div class="value" id="d-train">-</div></div>
+        <div class="info-item"><div class="label">Test size</div><div class="value" id="d-test">-</div></div>
+        <div class="info-item"><div class="label">Fraud in test</div><div class="value" id="d-fraud">-</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Test Panel -->
+  <div class="panel">
+    <h3>Live Transaction Test</h3>
+    <div class="form-grid">
+      <div>
+        <label for="type">Transaction Type</label>
+        <select id="type">
+          <option value="TRANSFER">TRANSFER</option>
+          <option value="CASH_OUT">CASH_OUT</option>
+          <option value="PAYMENT" selected>PAYMENT</option>
+          <option value="CASH_IN">CASH_IN</option>
+          <option value="DEBIT">DEBIT</option>
+        </select>
+      </div>
+      <div>
+        <label for="amount">Amount ($)</label>
+        <input id="amount" type="number" value="181" min="0" step="0.01" />
+      </div>
+      <div>
+        <label for="oldbalanceOrg">Old Balance Origin</label>
+        <input id="oldbalanceOrg" type="number" value="181" min="0" step="0.01" />
+      </div>
+      <div>
+        <label for="newbalanceOrig">New Balance Origin</label>
+        <input id="newbalanceOrig" type="number" value="0" min="0" step="0.01" />
+      </div>
+      <div>
+        <label for="oldbalanceDest">Old Balance Dest</label>
+        <input id="oldbalanceDest" type="number" value="0" min="0" step="0.01" />
+      </div>
+      <div>
+        <label for="newbalanceDest">New Balance Dest</label>
+        <input id="newbalanceDest" type="number" value="0" min="0" step="0.01" />
+      </div>
+    </div>
+
+    <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center">
+      <button class="btn" id="predictBtn" onclick="predict()">
+        <span class="btn-label">Run Prediction</span>
+        <span class="spinner"></span>
+      </button>
+      <button class="btn btn-secondary" onclick="loadSample('fraud')">Load Fraud Sample</button>
+      <button class="btn btn-secondary" onclick="loadSample('legit')">Load Legit Sample</button>
+    </div>
+
+    <div class="result-box" id="resultBox">
+      <div class="result-title" id="resultTitle"></div>
+      <div class="result-prob" id="resultProb"></div>
+      <div class="prob-bar-wrap">
+        <div class="prob-bar-fill"><div class="fill" id="probFill" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>FraudDetect - XGBoost Model - PaySim Dataset</footer>
+
+<script>
+const API = "http://127.0.0.1:5050";
+
+async function loadMetrics() {
+  try {
+    const r = await fetch(`${API}/metrics/xgb`);
+    const d = await r.json();
+    setMetrics(d);
+  } catch(e) {
+    setMetrics({pr_auc:0.9982,f1:0.9900,recall:0.9976,precision:0.9826,strategy:"scale_pos_weight = 773.7",train_size:5090096,test_size:1272524,fraud_test:1643});
+  }
+}
+
+function setMetrics(d) {
+  document.getElementById("m-prauc").textContent     = d.pr_auc.toFixed(4);
+  document.getElementById("m-f1").textContent        = d.f1.toFixed(4);
+  document.getElementById("m-recall").textContent    = d.recall.toFixed(4);
+  document.getElementById("m-precision").textContent = d.precision.toFixed(4);
+  document.getElementById("cmp-f1").textContent      = d.f1.toFixed(4);
+  document.getElementById("pb-prauc").textContent    = (d.pr_auc*100).toFixed(2)+"%";
+  document.getElementById("pb-f1").textContent       = (d.f1*100).toFixed(2)+"%";
+  document.getElementById("pb-recall").textContent   = (d.recall*100).toFixed(2)+"%";
+  document.getElementById("pb-precision").textContent= (d.precision*100).toFixed(2)+"%";
+  setTimeout(()=>{
+    document.getElementById("fill-prauc").style.width     = (d.pr_auc*100)+"%";
+    document.getElementById("fill-f1").style.width        = (d.f1*100)+"%";
+    document.getElementById("fill-recall").style.width    = (d.recall*100)+"%";
+    document.getElementById("fill-precision").style.width = (d.precision*100)+"%";
+  }, 200);
+  document.getElementById("d-strategy").textContent = d.strategy;
+  document.getElementById("d-train").textContent    = d.train_size.toLocaleString();
+  document.getElementById("d-test").textContent     = d.test_size.toLocaleString();
+  document.getElementById("d-fraud").textContent    = d.fraud_test.toLocaleString();
+}
+
+function getForm() {
+  return {
+    type:           document.getElementById("type").value,
+    amount:         +document.getElementById("amount").value,
+    oldbalanceOrg:  +document.getElementById("oldbalanceOrg").value,
+    newbalanceOrig: +document.getElementById("newbalanceOrig").value,
+    oldbalanceDest: +document.getElementById("oldbalanceDest").value,
+    newbalanceDest: +document.getElementById("newbalanceDest").value,
+  };
+}
+
+function loadSample(type) {
+  if (type === "fraud") {
+    document.getElementById("type").value          = "CASH_OUT";
+    document.getElementById("amount").value        = 181;
+    document.getElementById("oldbalanceOrg").value = 181;
+    document.getElementById("newbalanceOrig").value= 0;
+    document.getElementById("oldbalanceDest").value= 21182;
+    document.getElementById("newbalanceDest").value= 0;
+  } else {
+    document.getElementById("type").value          = "PAYMENT";
+    document.getElementById("amount").value        = 9839.64;
+    document.getElementById("oldbalanceOrg").value = 170136;
+    document.getElementById("newbalanceOrig").value= 160296.36;
+    document.getElementById("oldbalanceDest").value= 0;
+    document.getElementById("newbalanceDest").value= 0;
+  }
+}
+
+async function predict() {
+  const btn = document.getElementById("predictBtn");
+  btn.classList.add("loading"); btn.disabled = true;
+  const box = document.getElementById("resultBox");
+  box.classList.remove("visible","safe","fraud");
+  try {
+    const r = await fetch(`${API}/predict/xgb`, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(getForm())
+    });
+    const d = await r.json();
+    showResult(d.fraud, d.probability);
+  } catch(e) {
+    box.classList.add("visible","fraud");
+    document.getElementById("resultTitle").className = "result-title fraud";
+    document.getElementById("resultTitle").innerHTML = "API not reachable";
+    document.getElementById("resultProb").textContent = "Start the Flask API: python api.py";
+  } finally {
+    btn.classList.remove("loading"); btn.disabled = false;
+  }
+}
+
+function showResult(isFraud, prob) {
+  const box   = document.getElementById("resultBox");
+  const title = document.getElementById("resultTitle");
+  const probEl= document.getElementById("resultProb");
+  const fill  = document.getElementById("probFill");
+  box.classList.add("visible", isFraud ? "fraud" : "safe");
+  title.className = "result-title " + (isFraud ? "fraud" : "safe");
+  title.innerHTML = isFraud ? "Fraud Detected" : "Legitimate Transaction";
+  probEl.textContent = `Fraud probability: ${(prob*100).toFixed(2)}%`;
+  fill.style.background = isFraud ? "var(--primary)" : "var(--secondary)";
+  setTimeout(()=>{ fill.style.width = (prob*100)+"%"; }, 50);
+}
+
+window.addEventListener("DOMContentLoaded", loadMetrics);
+</script>
+</body>
+</html>

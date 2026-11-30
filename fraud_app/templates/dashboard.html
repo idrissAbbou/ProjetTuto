@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Stats bar -->
+<div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8">
+  <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm">
+    <p class="text-sm text-gray-500 dark:text-gray-400 uppercase tracking-wide">Available Balance</p>
+    <p class="text-3xl font-bold text-blue-600 dark:text-blue-400 mt-1">${{ "{:,.2f}".format(current_user.balance) }}</p>
+  </div>
+  <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm">
+    <p class="text-sm text-gray-500 dark:text-gray-400 uppercase tracking-wide">Transactions Sent</p>
+    <p class="text-3xl font-bold text-gray-900 dark:text-white mt-1">{{ transactions | length }}</p>
+  </div>
+  <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm">
+    <p class="text-sm text-gray-500 dark:text-gray-400 uppercase tracking-wide">Total Spent</p>
+    <p class="text-3xl font-bold text-gray-900 dark:text-white mt-1">${{ "{:,.0f}".format(transactions | sum(attribute='amount')) }}</p>
+  </div>
+  <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm">
+    <p class="text-sm text-gray-500 dark:text-gray-400 uppercase tracking-wide">Flagged</p>
+    <p class="text-3xl font-bold text-red-500 mt-1">{{ transactions | selectattr('is_flagged') | list | length }}</p>
+  </div>
+</div>
+
+<!-- Transfer Form -->
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-6 shadow-sm mb-8">
+  <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-1">New Transaction</h2>
+  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">Your balance: <span class="font-semibold text-blue-500">${{ "{:,.2f}".format(current_user.balance) }}</span> — sufficient funds are required before submitting.</p>
+  
+  <form method="POST" id="txnForm" class="space-y-5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+      <!-- Type -->
+      <div>
+        <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Transaction Type</label>
+        <select name="type" id="txnType" onchange="updateTypeHint()"
+          class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+          <option value="PAYMENT">PAYMENT — Bill / merchant</option>
+          <option value="TRANSFER">TRANSFER — Send to user</option>
+          <option value="CASH_OUT">CASH_OUT — Cash withdrawal</option>
+          <option value="CASH_IN">CASH_IN — Cash deposit</option>
+          <option value="DEBIT">DEBIT — Direct debit</option>
+        </select>
+      </div>
+
+      <!-- Recipient -->
+      <div>
+        <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Recipient</label>
+        <select name="receiver_id"
+          class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+          {% for user in users %}
+            {% if not user.is_admin %}
+            <option value="{{ user.id }}">{{ user.username }} — ${{ "{:,.0f}".format(user.balance) }}</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Amount -->
+      <div>
+        <label class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Amount ($)</label>
+        <input type="number" name="amount" id="txnAmount" min="1" step="0.01" placeholder="e.g. 5000"
+          oninput="checkFunds()"
+          class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required />
+        <p id="fundWarning" class="text-xs text-red-400 mt-1 hidden">Insufficient balance.</p>
+      </div>
+
+      <!-- Submit -->
+      <div class="flex flex-col justify-end">
+        <button type="submit" id="submitBtn"
+          class="w-full px-5 py-2.5 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:ring-blue-300 dark:bg-blue-600 dark:hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          Send Transaction
+        </button>
+      </div>
+    </div>
+
+    <!-- Hint -->
+    <p id="typeHint" class="text-xs text-gray-400 dark:text-gray-500 mt-1"></p>
+  </form>
+</div>
+
+<!-- Transaction History -->
+<div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm overflow-hidden">
+  <div class="p-6 border-b border-gray-200 dark:border-gray-700">
+    <h2 class="text-xl font-bold text-gray-900 dark:text-white">My Transactions</h2>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+      <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+        <tr>
+          <th class="px-6 py-3">Date</th>
+          <th class="px-6 py-3">Type</th>
+          <th class="px-6 py-3">To</th>
+          <th class="px-6 py-3">Amount</th>
+          <th class="px-6 py-3">Balance After</th>
+          <th class="px-6 py-3">Fraud Score</th>
+          <th class="px-6 py-3">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if transactions %}
+          {% for txn in transactions %}
+          <tr class="bg-white border-b dark:bg-gray-800 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
+            <td class="px-6 py-4 font-mono text-xs whitespace-nowrap">{{ txn.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td class="px-6 py-4">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full
+                {% if txn.txn_type == 'PAYMENT' %}bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300
+                {% elif txn.txn_type == 'TRANSFER' %}bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300
+                {% elif txn.txn_type == 'CASH_OUT' %}bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300
+                {% elif txn.txn_type == 'CASH_IN' %}bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300
+                {% else %}bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300{% endif %}">
+                {{ txn.txn_type }}
+              </span>
+            </td>
+            <td class="px-6 py-4 font-medium text-gray-900 dark:text-white">{{ txn.receiver.username }}</td>
+            <td class="px-6 py-4 font-semibold">${{ "{:,.2f}".format(txn.amount) }}</td>
+            <td class="px-6 py-4 font-mono text-xs">${{ "{:,.2f}".format(txn.new_balance_orig) }}</td>
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-2">
+                <div class="w-20 bg-gray-200 rounded-full h-2 dark:bg-gray-600">
+                  <div class="h-2 rounded-full {% if txn.fraud_probability > 0.5 %}bg-red-500{% elif txn.fraud_probability > 0.2 %}bg-yellow-400{% else %}bg-blue-500{% endif %}"
+                    style="width: {{ (txn.fraud_probability * 100)|int }}%"></div>
+                </div>
+                <span class="text-xs {% if txn.fraud_probability > 0.5 %}text-red-400{% elif txn.fraud_probability > 0.2 %}text-yellow-400{% else %}text-blue-400{% endif %}">
+                  {{ "%.1f"|format(txn.fraud_probability * 100) }}%
+                </span>
+              </div>
+            </td>
+            <td class="px-6 py-4">
+              {% if txn.is_flagged %}
+                <span class="bg-red-100 text-red-800 text-xs font-semibold px-2.5 py-1 rounded-full dark:bg-red-900 dark:text-red-300">FLAGGED</span>
+              {% else %}
+                <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-1 rounded-full dark:bg-green-900 dark:text-green-300">CLEAR</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="7" class="px-6 py-10 text-center text-gray-400">No transactions yet.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const balance = {{ current_user.balance }};
+const hints = {
+  PAYMENT:  "Pay a merchant or service. Funds are deducted from your account.",
+  TRANSFER: "Send money directly to another user's account.",
+  CASH_OUT: "Withdraw cash via an agent. Balance reduced immediately.",
+  CASH_IN:  "Deposit cash via an agent. Balance credited to recipient.",
+  DEBIT:    "Direct debit — automatic scheduled payment."
+};
+function updateTypeHint() {
+  document.getElementById('typeHint').textContent = hints[document.getElementById('txnType').value] || '';
+}
+function checkFunds() {
+  const amt = parseFloat(document.getElementById('txnAmount').value) || 0;
+  const warn = document.getElementById('fundWarning');
+  const btn  = document.getElementById('submitBtn');
+  if (amt > balance) {
+    warn.classList.remove('hidden');
+    btn.disabled = true;
+  } else {
+    warn.classList.add('hidden');
+    btn.disabled = false;
+  }
+}
+document.addEventListener('DOMContentLoaded', updateTypeHint);
+</script>
+{% endblock %}
