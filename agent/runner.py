@@ -5,6 +5,7 @@ import traceback
 
 from agent.tools.prediction import predict_fraud
 from agent.tools.explanation import explain_fraud
+from agent.tools.database import save_fraud_report
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 MODEL_NAME = "qwen3:1.7b"
@@ -95,7 +96,7 @@ TOOLS = [
                 "additionalProperties": False
             }
         }
-    }
+    },
 ]
 
 
@@ -150,6 +151,7 @@ RESPONSE FORMAT:
     the final investigation report.
 25. Keep the final explanation within approximately
     100-150 words.
+
 """
 
 def ask_ollama(messages):
@@ -188,6 +190,8 @@ def execute_tool(tool_call):
     result = predict_fraud(arguments)
   elif tool_name == "explain_fraud":
     result = explain_fraud(arguments)
+  elif tool_name == "save_fraud_report":
+     result = save_fraud_report(arguments)
   else:
     result = {
       "error": f"can't use tool: {tool_name}"
@@ -200,8 +204,11 @@ def execute_tool(tool_call):
   return result
 
 
+
 # Agent loop
 def run_agent(messages):
+
+  tool_results = {}
 
   for round_number in range(MAX_TOOL_ROUNDS):
     print(f"\ncylce: {round_number + 1} in {MAX_TOOL_ROUNDS}")
@@ -220,34 +227,44 @@ def run_agent(messages):
 
     tool_calls = assistant_message.get("tool_calls") or []
     content = (assistant_message.get("content") or "").strip()
+
     if not tool_calls:
       if content :
         print("\nAGENT:")
         print(content)
-        return content
+        return {
+            "report": content,
+            "tool_results": tool_results
+        }
 
-      print("\nWarning: Qwen3 returned neither an answer nor a tool call.")
-      return None
+
 
     for tool_call in tool_calls:
+
       tool_name = tool_call["function"]["name"]
 
       try:
         result = execute_tool(tool_call)
       except Exception as error:
-            result = {
-                "error": str(error)
-            }
+        result = {
+            "error": str(error)
+        }
 
+
+      tool_results[tool_name] = result
 
       messages.append({
             "role": "tool",
             "tool_name": tool_name,
-            "content": json.dumps(result)
+            "content": json.dumps(result, ensure_ascii=False)
         })
 
   print("\nMaximum tool-call rounds reached.")
-  return None
+
+  return {
+    "report": "",
+    "tool_results": tool_results
+  }
 
 
 def read_multiline_input():
@@ -265,6 +282,81 @@ def read_multiline_input():
         lines.append(line)
 
     return "\n".join(lines).strip()
+
+
+
+def analyze_transaction(transaction_id, transaction):
+    prompt = f"""
+    Investigate the following transaction.
+
+    Database transaction ID: {transaction_id}
+
+    Transaction data:
+    {json.dumps(transaction, ensure_ascii=False)}
+
+    Follow the investigation workflow:
+    1. Call predict_fraud.
+    2. Call explain_fraud.
+    3. Generate the investigation report.
+
+    Do not invent any values.
+    """
+
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": prompt}
+    ]
+
+    result = run_agent(messages)
+
+    #LLM t3w9 kaynsa isjl -- gha n3yt l sql call nichan hna sa7a
+    tool_results = result["tool_results"]
+    prediction = tool_results.get("predict_fraud")
+    explanation = tool_results.get("explain_fraud")
+    report = result["report"]
+
+
+    if not prediction or "error" in prediction:
+        raise RuntimeError("Fraud prediction failed.")
+
+    if not explanation or "error" in explanation:
+        raise RuntimeError("SHAP explanation failed.")
+
+    if not report:
+        raise RuntimeError("AI investigation report was not generated.")
+
+    #save zbl kaml
+    save_result = save_fraud_report(
+        transaction_id=transaction_id,
+        prediction=prediction["prediction"],
+        fraud_score=prediction["fraud_score"],
+        raw_model_output=explanation["raw_model_output"],
+        baseline=explanation["baseline"],
+        explanation_method=explanation["explanation_method"],
+        shap_explanation=explanation,
+        ai_report=report
+    )
+
+    return {
+        "report": report,
+        "save_result": save_result
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 def main():
 
