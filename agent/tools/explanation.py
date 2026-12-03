@@ -30,8 +30,8 @@ def explain_fraud(transaction: Mapping[str, any]) -> dict:
   probabilities = model.predict_proba(sample)[0]
   classes = [int(c) for c in model.classes_]
 
-  fraud_score = float( classes.index(1) )
-  legitimate_score = float( classes.index(0) )
+  fraud_score = float( probabilities[classes.index(1)] )
+  legitimate_score = float( probabilities[classes.index(0)] )
 
   #model raw output
   raw_output = float( model.predict(sample, output_margin=True)[0] )

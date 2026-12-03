@@ -217,6 +217,7 @@ def run_agent(messages):
     #history of messages --- precipts hist
     messages.append(assistant_message)
 
+
     tool_calls = assistant_message.get("tool_calls") or []
     content = (assistant_message.get("content") or "").strip()
     if not tool_calls:
