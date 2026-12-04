@@ -4,49 +4,69 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[french]{babel}
-\usepackage{geometry}
-\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm, headheight=15pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.1}
 
 % --- Packages Scientifiques et Graphiques ---
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{hyperref}
-\usepackage{listings}
-\usepackage{xcolor}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
 
-% --- Configuration TikZ pour l'architecture ---
+% --- Couleurs du document ---
+\definecolor{navy}{HTML}{1F3A5F}
+\definecolor{accent}{HTML}{2E75B6}
+\definecolor{lightgray}{HTML}{F3F5F8}
+
+% --- TikZ ---
 \usepackage{tikz}
-\usetikzlibrary{shapes.geometric, arrows, positioning}
+\usetikzlibrary{babel, positioning, fit, arrows.meta, calc}
 
-\tikzstyle{startstop} = [rectangle, rounded corners, minimum width=3cm, minimum height=1cm,text centered, draw=black, fill=blue!10]
-\tikzstyle{process} = [rectangle, minimum width=3.5cm, minimum height=1cm, text centered, text width=4cm, draw=black, fill=orange!10]
-\tikzstyle{decision} = [diamond, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=green!10]
-\tikzstyle{arrow} = [thick,->,>=stealth]
+% --- Hyperliens ---
+\usepackage[colorlinks=true, linkcolor=navy, citecolor=accent, urlcolor=accent,
+            pdftitle={Détection de Fraude Financière par Apprentissage Automatique}]{hyperref}
 
-% --- Configuration du code ---
-\definecolor{codegray}{rgb}{0.5,0.5,0.5}
-\definecolor{codeblue}{rgb}{0.13,0.13,1}
-\definecolor{codegreen}{rgb}{0,0.6,0}
+% --- Titres de sections ---
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{navy}}{\thesection.}{0.6em}{}[\vspace{-0.3em}{\color{accent}\titlerule[1pt]}]
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{accent}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{2.2ex plus 1ex minus .2ex}{1.6ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{1.8ex plus 1ex minus .2ex}{1ex plus .2ex}
 
-\lstset{
-    backgroundcolor=\color{gray!5},
-    commentstyle=\color{codegreen},
-    keywordstyle=\color{codeblue},
-    numberstyle=\tiny\color{codegray},
-    stringstyle=\color{purple},
-    basicstyle=\ttfamily\small,
-    breakatwhitespace=false,
-    breaklines=true,
-    captionpos=b,
-    keepspaces=true,
-    numbers=left,
-    numbersep=5pt,
-    showspaces=false,
-    showstringspaces=false,
-    showtabs=false,
-    tabsize=4
+% --- En-têtes et pieds de page ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navy}Détection de Fraude Financière}
+\fancyhead[R]{\small\color{navy}Projet d'Ingénierie}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{accent}\leaders\hrule height \headrulewidth\hfill}}
+
+% --- Légendes et listes ---
+\captionsetup{font=small, labelfont={bf,color=navy}, labelsep=period, skip=8pt}
+\setlist{itemsep=0.25em, topsep=0.4em}
+\renewcommand{\arraystretch}{1.25}
+
+% --- Styles TikZ pour le schéma d'architecture ---
+\tikzset{
+    box/.style={rectangle, rounded corners=3pt, draw=black!70, thick, align=center,
+        text width=3.8cm, minimum height=1.2cm, inner sep=4pt, font=\footnotesize, fill=orange!12},
+    appbox/.style={box, fill=blue!10},
+    databox/.style={box, fill=green!12},
+    userbox/.style={box, fill=yellow!18},
+    link/.style={-{Stealth[length=2.6mm]}, thick},
+    dlink/.style={{Stealth[length=2.6mm]}-{Stealth[length=2.6mm]}, thick},
+    lbl/.style={font=\footnotesize, align=center, fill=white, inner sep=1.5pt, text width=3cm}
 }
 
 \title{Rapport de Projet : Détection de Fraude Financière par Apprentissage Automatique}
@@ -55,29 +75,72 @@
 
 \begin{document}
 
-\maketitle
+% ==================================================
+% PAGE DE GARDE
+% ==================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{1.2cm}
+
+{\color{accent}\rule{\textwidth}{2pt}}\\[1.2cm]
+
+{\Huge\bfseries\color{navy} Rapport de Projet}\\[0.6cm]
+{\LARGE\bfseries\color{navy} Détection de Fraude Financière\\[0.25cm] par Apprentissage Automatique}\\[1.2cm]
+
+{\color{accent}\rule{0.45\textwidth}{1pt}}\\[1cm]
+
+{\Large Projet d'IA / Projet d'Ingénierie}\\[0.4cm]
+{\large \today}
+
+\vfill
+
+\begin{minipage}[t]{0.46\textwidth}
+\raggedright
+{\large\bfseries\color{navy} Encadrante}\\[0.3cm]
+{\large Professeur Hind LAMHARHAR}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.46\textwidth}
+\raggedleft
+{\large\bfseries\color{navy} Étudiants}\\[0.3cm]
+{\large
+Achraf Bayh\\
+Chaymae EL Azhari\\
+Amal Assay\\
+Idriss Abbou}
+\end{minipage}
+
+\vspace{1.5cm}
+{\color{accent}\rule{\textwidth}{2pt}}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{1}
 
 \begin{abstract}
-L'essor des services financiers mobiles s'accompagne d'une sophistication croissante de la criminalité financière. Ce rapport présente la conception d'un pipeline complet de détection de fraude en temps réel reposant sur le jeu de données simulé PaySim. En exploitant l'ingénierie de caractéristiques métiers complexes, notamment les indicateurs d'erreur de solde, et des stratégies rigoureuses de gestion du déséquilibre extrême de classes, nous comparons les performances opérationnelles d'un modèle Random Forest sous-échantillonné et d'un classifieur XGBoost pondéré. XGBoost se distingue comme modèle de production avec un score $F_1$ de 99,00\% et un PR-AUC de 0,9982. Ce système a été déployé avec succès via une API REST sous Flask connectée à des tableaux de bord interactifs de test.
+\noindent L'essor des services financiers mobiles s'accompagne d'une sophistication croissante de la criminalité financière. Ce rapport présente la conception d'un pipeline complet de détection de fraude en temps réel reposant sur le jeu de données simulé PaySim. En exploitant l'ingénierie de caractéristiques métiers complexes, notamment les indicateurs d'erreur de solde, et des stratégies rigoureuses de gestion du déséquilibre extrême de classes, nous comparons les performances opérationnelles d'un modèle Random Forest sous-échantillonné et d'un classifieur XGBoost pondéré. XGBoost se distingue comme modèle de production avec un score $F_1$ de 99,00\% et un PR-AUC de 0,9982. Le système est complété par FraudMonitor, une application ASP.NET Core qui transmet les demandes d'investigation à un agent FastAPI. Celui-ci orchestre localement Ollama, les outils de prédiction et d'explication SHAP, puis enregistre les rapports dans SQL Server.
 \end{abstract}
 
 \newpage
 \tableofcontents
 \newpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
 
 % --------------------------------------------------
 \section{Introduction}
 % --------------------------------------------------
 
 \subsection{Contexte de la détection de fraude}
-L'avènement des technologies financières (FinTech) et la dématérialisation des moyens de paiement ont profondément transformé l'économie mondiale. En particulier, dans les pays en développement, les services de transfert de fonds et de paiement par téléphonie mobile (couramment appelés \textit{Mobile Money}) ont favorisé une inclusion financière sans précédent. 
+L'avènement des technologies financières (FinTech) et la dématérialisation des moyens de paiement ont profondément transformé l'économie mondiale. En particulier, dans les pays en développement, les services de transfert de fonds et de paiement par téléphonie mobile (couramment appelés \textit{Mobile Money}) ont favorisé une inclusion financière sans précédent.
 
 Cependant, cette transition numérique rapide s'est accompagnée d'une recrudescence des activités frauduleuses. La fraude financière ne menace pas seulement la rentabilité des opérateurs de télécommunications et des banques, elle érode également la confiance globale des usagers dans l'écosystème numérique.
 
 \subsection{Importance économique et technologique}
-Les pertes financières mondiales imputables aux fraudes transactionnelles représentent des dizaines de milliards de dollars chaque année. Pour les institutions financières, le coût ne se limite pas aux pertes sèches ; il englobe le coût de la mise en conformité réglementaire, la gestion des litiges, la charge de travail des analystes et la perte d'utilisateurs. 
+Les pertes financières mondiales imputables aux fraudes transactionnelles représentent des dizaines de milliards de dollars chaque année. Pour les institutions financières, le coût ne se limite pas aux pertes sèches ; il englobe le coût de la mise en conformité réglementaire, la gestion des litiges, la charge de travail des analystes et la perte d'utilisateurs.
 
-Sur le plan technologique, les systèmes historiques reposant sur des moteurs de règles fixes (par exemple, \textit{"bloquer toute transaction supérieure à 10~000 EUR"}) sont obsolètes face aux techniques d'ingénierie sociale et d'usurpation d'identité. Les fraudeurs contournent aisément ces barrières statiques. L'apprentissage automatique (\textit{Machine Learning}) s'impose ainsi comme l'unique réponse viable, permettant d'identifier en temps réel des schémas d'activité déviants au sein de millions de transactions.
+Sur le plan technologique, les systèmes historiques reposant sur des moteurs de règles fixes (par exemple, \textit{« bloquer toute transaction supérieure à 10~000 EUR »}) sont obsolètes face aux techniques d'ingénierie sociale et d'usurpation d'identité. Les fraudeurs contournent aisément ces barrières statiques. L'apprentissage automatique (\textit{Machine Learning}) s'impose ainsi comme l'unique réponse viable, permettant d'identifier en temps réel des schémas d'activité déviants au sein de millions de transactions.
 
 \subsection{Objectifs du projet}
 Ce projet vise à modéliser, implémenter et évaluer un système décisionnel automatisé et robuste pour la détection de transactions frauduleuses. Les sous-objectifs sont les suivants :
@@ -85,13 +148,13 @@ Ce projet vise à modéliser, implémenter et évaluer un système décisionnel 
     \item Réaliser une analyse exploratoire de données (EDA) sur un flux simulé de 6,3 millions de transactions.
     \item Effectuer une ingénierie de caractéristiques pertinentes s'appuyant sur la comptabilité double pour isoler les anomalies comportementales.
     \item Implémenter et évaluer deux stratégies d'apprentissage supervisé gérant le déséquilibre de classe : le sous-échantillonnage aléatoire pour une forêt aléatoire (\textit{Random Forest}) et la pondération des classes pour le boosting de gradient (\textit{XGBoost}).
-    \item Développer et déployer une API REST à faible latence sous Flask capable de traiter les requêtes d'inférence en temps réel.
+    \item Intégrer le modèle champion dans une API de service à faible latence (FastAPI) interrogée par l'application FraudMonitor.
+    \item Fournir une couche d'investigation agentique capable d'expliquer une prédiction XGBoost avec SHAP et de générer un rapport assisté par un modèle de langage local.
+    \item Assurer la persistance des diagnostics, des contributions SHAP et des rapports dans une base SQL Server.
 \end{enumerate}
 
 \subsection{Problématique}
-La principale contrainte scientifique de ce projet est le \textbf{déséquilibre extrême des classes} : les transactions frauduleuses ne constituent qu'une infime proportion ($< 0,13\%$) du jeu de données. L'enjeu est donc d'éviter le piège de la justesse globale (\textit{Accuracy}) et d'entraîner un modèle qui maximise simultanément la sensibilité (\textit{Recall}) et la précision (\textit{Precision}), afin de limiter à la fois les fraudes manquées et le bruit opérationnel (fausses alertes).
-
----
+La principale contrainte scientifique de ce projet est le \textbf{déséquilibre extrême des classes} : les transactions frauduleuses ne constituent qu'une infime proportion ($< 0{,}13\%$) du jeu de données. L'enjeu est donc d'éviter le piège de la justesse globale (\textit{Accuracy}) et d'entraîner un modèle qui maximise simultanément la sensibilité (\textit{Recall}) et la précision (\textit{Precision}), afin de limiter à la fois les fraudes manquées et le bruit opérationnel (fausses alertes).
 
 % --------------------------------------------------
 \section{Description du jeu de données}
@@ -105,6 +168,7 @@ Chaque transaction est modélisée par 11 attributs décrits dans le tableau \re
 
 \begin{table}[h!]
 \centering
+\rowcolors{2}{lightgray}{white}
 \caption{Description des variables du dataset PaySim}
 \label{tab:variables}
 \begin{tabular}{llp{9.5cm}}
@@ -135,9 +199,7 @@ L'analyse statistique de la variable cible \texttt{isFraud} met en lumière la r
 Ce déséquilibre rend toute classification standard inefficace sans traitement préalable ou pondération spécifique de la fonction de coût.
 
 \subsection{Statistiques descriptives}
-L'étude des montants montre que l'activité frauduleuse se caractérise par des transactions financières massives. Alors que le montant moyen d'une transaction légitime est de $179~861,90$ unités, la moyenne des transactions frauduleuses s'élève à $1~467~967,30$ unités, atteignant régulièrement le plafond de simulation de $10~000~000$ unités.
-
----
+L'étude des montants montre que l'activité frauduleuse se caractérise par des transactions financières massives. Alors que le montant moyen d'une transaction légitime est de 179~861,90 unités, la moyenne des transactions frauduleuses s'élève à 1~467~967,30 unités, atteignant régulièrement le plafond de simulation de 10~000~000 unités.
 
 % --------------------------------------------------
 \section{Analyse exploratoire des données (EDA)}
@@ -151,14 +213,12 @@ La fraude n'est pas distribuée uniformément sur tous les types d'opérations. 
     \item \textbf{\texttt{TRANSFER}} : 4~097 cas de fraude.
     \item \textbf{\texttt{CASH\_OUT}} : 4~116 cas de fraude.
 \end{itemize}
-Les types \texttt{CASH\_IN}, \texttt{DEBIT} et \texttt{PAYMENT} ne contiennent absolument aucune transaction frauduleuse. 
+Les types \texttt{CASH\_IN}, \texttt{DEBIT} et \texttt{PAYMENT} ne contiennent absolument aucune transaction frauduleuse.
 
 Cette observation valide l'hypothèse comportementale suivante : le fraudeur transfère d'abord les fonds de sa victime vers un compte temporaire (\texttt{TRANSFER}), puis retire immédiatement l'argent en espèces auprès d'un point physique (\texttt{CASH\_OUT}) pour anonymiser la transaction.
 
 \subsection{Analyse des anomalies de solde}
-L'EDA a mis en évidence une incohérence majeure dans les balances. Pour de nombreuses transactions frauduleuses, le solde initial de la victime (\texttt{oldbalanceOrg}) est intégralement transféré, laissant \texttt{newbalanceOrig} à exactement 0.0. De l'autre côté, le solde du destinataire (\texttt{oldbalanceDest} et \texttt{newbalanceDest}) reste à 0.0, en particulier lorsque le destinataire est identifié comme un compte marchand (préfixe "M"). Ces disparités comptables constituent des signaux prédictifs très forts.
-
----
+L'EDA a mis en évidence une incohérence majeure dans les balances. Pour de nombreuses transactions frauduleuses, le solde initial de la victime (\texttt{oldbalanceOrg}) est intégralement transféré, laissant \texttt{newbalanceOrig} à exactement 0.0. De l'autre côté, le solde du destinataire (\texttt{oldbalanceDest} et \texttt{newbalanceDest}) reste à 0.0, en particulier lorsque le destinataire est identifié comme un compte marchand (préfixe « M »). Ces disparités comptables constituent des signaux prédictifs très forts.
 
 % --------------------------------------------------
 \section{Prétraitement des données}
@@ -176,13 +236,11 @@ La variable nominale \texttt{type} a été encodée à l'aide d'un encodage disj
 Deux approches méthodologiques complémentaires ont été mises en œuvre :
 \begin{enumerate}
     \item \textbf{Random Under-Sampling (pour Random Forest)} : La classe majoritaire a été sous-échantillonnée aléatoirement au niveau d'entraînement afin d'égaler le volume de la classe minoritaire. La base d'entraînement équilibrée qui en résulte contient 13~140 transactions, ce qui accélère considérablement la vitesse d'apprentissage de l'arbre.
-    \item \textbf{Pondération du coût (pour XGBoost)} : Le modèle XGBoost a été entraîné sur la base d'entraînement non filtrée (5~090~096 lignes) en spécifiant l'hyperparamètre \texttt{scale\_pos\_weight} fixé à $773.7$, ce qui correspond au rapport mathématique entre les observations légitimes et frauduleuses.
+    \item \textbf{Pondération du coût (pour XGBoost)} : Le modèle XGBoost a été entraîné sur la base d'entraînement non filtrée (5~090~096 lignes) en spécifiant l'hyperparamètre \texttt{scale\_pos\_weight} fixé à $773{,}7$, ce qui correspond au rapport mathématique entre les observations légitimes et frauduleuses.
 \end{enumerate}
 
 \subsection{Séparation Train/Test}
 Le jeu de données complet a été scindé de manière stratifiée en 80\% d'entraînement (5~090~096 lignes) et 20\% de test (1~272~524 lignes). L'ensemble de test a été isolé de tout traitement afin de simuler l'évaluation objective du système en situation réelle.
-
----
 
 % --------------------------------------------------
 \section{Feature Engineering}
@@ -203,7 +261,7 @@ L'erreur de balance du destinataire (\texttt{errorBalanceDest}) s'exprime par :
 \end{equation}
 
 \subsection{Intuition et valeur métier}
-Pour une transaction financière valide, les deux équations devraient idéalement donner un résultat égal à zéro : ce qui est retiré d'un compte doit correspondre au débit réel, et ce qui est crédité doit correspondre au montant envoyé. 
+Pour une transaction financière valide, les deux équations devraient idéalement donner un résultat égal à zéro : ce qui est retiré d'un compte doit correspondre au débit réel, et ce qui est crédité doit correspondre au montant envoyé.
 
 Cependant, dans le cas d'une fraude :
 \begin{itemize}
@@ -211,8 +269,6 @@ Cependant, dans le cas d'une fraude :
     \item Le destinataire (souvent un compte temporaire ou fictif) présente une hausse de solde qui ne correspond pas du tout au montant officiellement déclaré dans $\text{amount}$, ce qui se traduit par $\text{errorBalanceDest} \neq 0$.
 \end{itemize}
 Ces caractéristiques métier permettent aux modèles de séparer instantanément les profils frauduleux sans nécessiter de calcul de statistiques temporelles lourdes.
-
----
 
 % --------------------------------------------------
 \section{Modèles de Machine Learning}
@@ -231,12 +287,10 @@ Le Random Forest est un algorithme basé sur le principe du \textit{bagging}. Il
 \subsection{XGBoost (Extreme Gradient Boosting)}
 XGBoost s'appuie sur le \textit{boosting} de gradient. Au lieu de construire des arbres indépendants en parallèle, il construit des arbres séquentiellement. Chaque nouvel arbre tente de corriger les résidus d'erreur des étapes précédentes en minimisant une fonction objectif régularisée.
 \begin{itemize}
-    \item \textbf{Avantages} : Modélisation extrêmement précise grâce à la régularisation $L_1$ and $L_2$, gestion optimisée de la mémoire et rapidité de calcul sur des gros volumes de données.
+    \item \textbf{Avantages} : Modélisation extrêmement précise grâce à la régularisation $L_1$ et $L_2$, gestion optimisée de la mémoire et rapidité de calcul sur des gros volumes de données.
     \item \textbf{Inconvénients} : Sensible au bruit si les paramètres ne sont pas bien régulés.
-    \item \textbf{Hyperparamètres} : \texttt{n\_estimators=500}, \texttt{max\_depth=6}, \\ \texttt{learning\_rate=0.05}, \texttt{scale\_pos\_weight=773.7}.
+    \item \textbf{Hyperparamètres} : \texttt{n\_estimators=500}, \texttt{max\_depth=6}, \texttt{learning\_rate=0.05}, \texttt{scale\_pos\_weight=773.7}.
 \end{itemize}
-
----
 
 % --------------------------------------------------
 \section{Évaluation des performances}
@@ -263,8 +317,6 @@ Le \textbf{Score $F_1$} représente la moyenne harmonique de ces deux métriques
 
 L'aire sous la courbe Précision-Rappel (\textbf{PR-AUC}) est retenue comme le critère de comparaison principal car elle n'est pas biaisée par le volume massif des vrais négatifs de la classe légitime.
 
----
-
 % --------------------------------------------------
 \section{Comparaison des modèles}
 % --------------------------------------------------
@@ -273,6 +325,7 @@ Les résultats obtenus sur l'échantillon de test (comprenant 1~272~524 transact
 
 \begin{table}[h!]
 \centering
+\rowcolors{2}{lightgray}{white}
 \caption{Comparaison des performances sur le jeu de test}
 \label{tab:comparaison}
 \begin{tabular}{lcc}
@@ -291,7 +344,7 @@ Temps d'apprentissage & \textbf{Quelques secondes} & Quelques minutes \\
 \end{table}
 
 \subsection{Justification opérationnelle du modèle Champion}
-Le modèle Random Forest sous-échantillonné affiche le meilleur Rappel absolu en ne laissant passer que 3 fraudes (contre 4 pour XGBoost). Cependant, sa Précision est nettement inférieure (85,37\% contre 98,26\%). 
+Le modèle Random Forest sous-échantillonné affiche le meilleur Rappel absolu en ne laissant passer que 3 fraudes (contre 4 pour XGBoost). Cependant, sa Précision est nettement inférieure (85,37\% contre 98,26\%).
 
 Dans un contexte de production réelle :
 \begin{itemize}
@@ -300,59 +353,122 @@ Dans un contexte de production réelle :
 \end{itemize}
 Pour les équipes de conformité, XGBoost réduit par dix le coût opérationnel lié à l'examen manuel des dossiers suspects tout en assurant une détection de 99,76\% des activités frauduleuses. XGBoost est donc désigné comme le \textbf{modèle champion}.
 
----
-
 % --------------------------------------------------
-\section{Architecture du système final}
+\section{Agent d'investigation frauduleuse}
 % --------------------------------------------------
 
-Le prototype industriel a été implémenté selon une architecture à services découplés.
+\subsection{Architecture agentique}
+Une extension agentique a été ajoutée afin d'aller au-delà de la simple restitution du score de fraude. Elle sépare quatre responsabilités : l'accès HTTP, l'orchestration du raisonnement, les outils métier et la persistance. La figure \ref{fig:fraudmonitor-agent} présente l'intégration globale avec FraudMonitor.
 
-\subsection{Schéma conceptuel}
-La figure \ref{fig:architecture} illustre le parcours d'une transaction de sa soumission jusqu'au diagnostic final.
-
-\begin{figure}[h!]
-\centering
-\begin{tikzpicture}[node distance=1.5cm]
-    \node (client) [startstop] {Application Client};
-    \node (api) [process, below=of client] {API Flask (api.py)};
-    \node (feat) [process, below=of api] {Calcul des features (build\_features)};
-    \node (model) [decision, below=of feat] {Modèle XGBoost (joblib)};
-    \node (response) [startstop, below=of model] {Réponse JSON};
-    
-    \draw [arrow] (client) -- node[anchor=west] {POST JSON} (api);
-    \draw [arrow] (api) -- (feat);
-    \draw [arrow] (feat) -- (model);
-    \draw [arrow] (model) -- node[anchor=west] {Inférence} (response);
-\end{tikzpicture}
-\caption{Architecture du pipeline de prédiction temps réel}
-\label{fig:architecture}
-\end{figure}
-
-\subsection{Implémentation technique}
-L'API REST est hébergée par le script \texttt{api.py} codé sous Flask. À chaque réception d'un événement au format JSON :
 \begin{enumerate}
-    \item La fonction de prétraitement calcule de manière synchrone $\text{errorBalanceOrig}$ et $\text{errorBalanceDest}$.
-    \item Le modèle sérialisé cible (\texttt{xgboost.pkl} ou \texttt{random\_forest.pkl}) est appelé de manière paresseuse (\textit{lazy-loaded}) afin de préserver la RAM globale de la machine d'hébergement.
-    \item L'API renvoie le diagnostic avec le format suivant :
+    \item L'application ASP.NET Core \textbf{FraudMonitor} charge la transaction avec ses repositories et appelle le service \texttt{PythonAgentClient}. Celui-ci envoie l'identifiant et les six champs au endpoint FastAPI \texttt{POST /analyze}.
+    \item \texttt{agent/api.py} valide la transaction avec un modèle Pydantic et transmet l'identifiant et les données à l'orchestrateur.
+    \item \texttt{agent/runner.py} communique avec Ollama sur \texttt{localhost:11434} en utilisant le modèle local \texttt{qwen3:1.7b}. La boucle autorise au maximum quatre cycles d'appel d'outils.
+    \item Le modèle sélectionne les outils \texttt{predict\_fraud} et \texttt{explain\_fraud}. Chaque outil reçoit les six variables métier originales : type, montant, soldes origine avant/après et soldes destination avant/après.
+    \item Après génération du rapport, le runner appelle la persistance SQL Server et retourne un JSON. FraudMonitor rend le rapport en HTML et met à jour le statut d'analyse.
 \end{enumerate}
 
-\begin{lstlisting}[language=json, caption=Exemple de réponse de l'API REST]
-{
-  "fraud": true,
-  "probability": 0.9985
+\subsection{Vue globale de l'intégration FraudMonitor}
+La figure \ref{fig:fraudmonitor-agent} présente l'intégration réellement utilisée par le projet FraudMonitor (application ASP.NET Core). Le client \texttt{PythonAgentClient} envoie le JSON à \texttt{http://127.0.0.1:8000/analyze}, adresse configurée dans l'application. La réponse contient notamment le rapport et le résultat de sauvegarde ; FraudMonitor rend le rapport Markdown en HTML et met à jour le statut d'analyse. L'application et l'agent se connectent à la base SQL Server partagée \texttt{FraudMonitoringDB} : l'application lit les transactions et les rapports, tandis que l'agent insère le rapport d'investigation dans \texttt{dbo.FraudReports}. Pour simplifier la représentation, Ollama et les outils sont dessinés à l'intérieur de la frontière logique de l'agent, même si Ollama s'exécute comme service local séparé.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}
+    % --- Colonne application ---
+    \node[userbox] (user) at (0,4.3)
+        {Analyste / utilisateur\\Demande l'investigation};
+    \node[appbox] (asp) at (0,1.8)
+        {ASP.NET Core FraudMonitor\\Contrôleur de transactions\\\texttt{PythonAgentClient}};
+    \node[box, minimum height=1.9cm] (appdb) at (0,-1.0)
+        {Repositories SQL\\Chargement des transactions, statut d'analyse, lecture des rapports};
+
+    % --- Colonne agent ---
+    \node[appbox] (api) at (7.8,1.8)
+        {FastAPI\\Endpoint \texttt{POST /analyze}};
+    \node[box] (runner) at (7.8,-1.0)
+        {Orchestrateur agent\\\texttt{runner.py}};
+    \node[box] (llm) at (15.6,-1.0)
+        {Ollama LLM\\\texttt{qwen3:1.7b}};
+    \node[box, minimum height=2.4cm] (tools) at (7.8,-3.9)
+        {Outils de l'agent\\\texttt{predict\_fraud} (XGBoost)\\\texttt{explain\_fraud} (SHAP)\\Persistance du rapport};
+
+    % --- Base de données ---
+    \node[databox] (db) at (7.8,-7.0)
+        {SQL Server\\\texttt{FraudMonitoringDB}};
+
+    % --- Cadres de regroupement ---
+    \node[draw=blue!60!black, thick, dashed, rounded corners=6pt, fit=(user)(asp)(appdb),
+        inner sep=0.35cm,
+        label={[font=\small\bfseries, text=blue!50!black]above:Application FraudMonitor (ASP.NET Core)}] (appframe) {};
+    \node[draw=orange!70!black, thick, dashed, rounded corners=6pt, fit=(api)(runner)(llm)(tools),
+        inner sep=0.35cm,
+        label={[font=\small\bfseries, text=orange!50!black]above:Agent d'investigation Python}] (agentframe) {};
+
+    % --- Flèches ---
+    \draw[link] (user) -- node[lbl, right=2pt, text width=2cm] {Demande d'analyse} (asp);
+    \draw[dlink] (asp.east) -- node[lbl, above=1pt] {HTTP \texttt{POST /analyze}}
+                               node[lbl, below=1pt] {JSON transaction / rapport} (api.west);
+    \draw[link] (api) -- node[lbl, right=2pt] {Requête validée} (runner);
+    \draw[dlink] (runner.east) -- node[lbl, above=1pt] {Prompt et appels de fonctions}
+                                  node[lbl, below=1pt] {Choix d'outil / rapport} (llm.west);
+    \draw[dlink] (runner) -- node[lbl, right=2pt] {Appels et résultats} (tools);
+    \draw[link] (tools) -- node[lbl, right=2pt] {INSERT du rapport SHAP et IA} (db);
+    \draw[link] (appdb.south) -- (0,-7.0) -- node[lbl, above=2pt, pos=0.5, text width=4cm] {Lecture des transactions, statuts et rapports} (db.west);
+\end{tikzpicture}%
 }
-\end{lstlisting}
+\caption{Vue globale des échanges entre FraudMonitor, l'agent, ses composants internes et la base partagée}
+\label{fig:fraudmonitor-agent}
+\end{figure}
 
-\subsection{Plateforme multi-utilisateurs (Dashboard)}
-Afin de rendre le modèle accessible et démontrable en conditions réelles, une application web complète a été développée avec le framework Python \textbf{Flask} et une base de données \textbf{MySQL} (\texttt{fraud\_db}).
+\subsection{Type d'agent et formulation PEAS}
+Selon les catégories d'agents décrites par Russell et Norvig \cite{russellnorvig2021}, ce système est un \textbf{agent orienté but utilisant un LLM et des outils}. Son but opérationnel est d'obtenir une prédiction, une explication SHAP, un rapport concis et sa persistance. L'environnement est partiellement observable : l'agent ne reçoit que l'identifiant et les six champs de la transaction, sans historique complet du compte. Le processus est séquentiel, car les résultats de prédiction et d'explication alimentent le rapport final. Ce n'est pas un agent apprenant au sens opérationnel : aucun apprentissage ou ajustement du modèle n'est effectué pendant l'investigation. Il ne s'agit pas non plus d'un agent à utilité explicite, car le code ne calcule pas de fonction d'utilité pour comparer les actions.
+
+La formulation PEAS (mesures de performance, environnement, actionneurs et capteurs) de l'agent est la suivante :
+\begin{table}[htbp]
+\centering
+\small
+\rowcolors{2}{lightgray}{white}
+\begin{tabular}{p{2.3cm} p{12.9cm}}
+\toprule
+\textbf{Élément} & \textbf{Description pour l'agent FraudMonitor} \\
+\midrule
+Performance & Prédiction cohérente avec le modèle XGBoost ; explication SHAP fidèle aux contributions calculées ; rapport concis et non inventé ; sauvegarde traçable ; erreurs de service ou de persistance clairement remontées. Le score reste non calibré et le rapport est une aide à la décision, pas une preuve de fraude. \\
+Environnement & Interface web FraudMonitor, application ASP.NET Core, requêtes HTTP, transactions de \texttt{FraudMonitoringDB}, modèle XGBoost sérialisé, service local Ollama et serveur SQL Server. \\
+Actionneurs & Appeler les outils \texttt{predict\_fraud} et \texttt{explain\_fraud}, demander une génération de rapport au LLM, enregistrer le rapport et les résultats SHAP dans \texttt{dbo.FraudReports}, puis retourner une réponse JSON à FraudMonitor. \\
+Capteurs & Corps JSON de \texttt{POST /analyze} (identifiant, type, montant et soldes), résultats des outils, sortie du LLM, réponse SQL Server et erreurs de communication. \\
+\bottomrule
+\end{tabular}
+\caption{Spécification PEAS de l'agent d'investigation}
+\label{tab:peas}
+\end{table}
+
+\subsection{Prédiction et validation des données}
+L'outil de prédiction charge une seule fois le fichier \texttt{models/xgboost.pkl}. Il vérifie les champs obligatoires, l'absence de champs inattendus, les types de transaction autorisés et la validité numérique des soldes et montants. Il produit ensuite onze caractéristiques : les cinq valeurs originales, les deux erreurs de solde et les cinq variables indicatrices du type de transaction.
+
+La sortie distingue explicitement la classe prédite du score XGBoost. Le champ \texttt{fraud\_score} est décrit comme un score de modèle non calibré, et non comme une estimation certifiée de la probabilité réelle de fraude.
+
+\subsection{Explication locale avec SHAP}
+L'outil \texttt{explain\_fraud} crée un \texttt{SHAP.TreeExplainer} configuré sur la sortie brute (\texttt{raw}) du modèle XGBoost. Pour chaque caractéristique, il retourne :
 \begin{itemize}
-    \item \textbf{Portail Utilisateur} : Chaque client dispose d'un espace sécurisé avec un solde virtuel. Il peut émettre des requêtes de transfert (\texttt{PAYMENT}, \texttt{TRANSFER}, \texttt{CASH\_OUT}...) vers d'autres utilisateurs. Le système valide la disponibilité des fonds avant d'invoquer le modèle via l'API.
-    \item \textbf{Moniteur Administrateur} : Un tableau de bord global affiche en temps réel l'ensemble du flux transactionnel. Chaque opération est enrichie de son \textbf{score de probabilité de fraude} calculé instantanément par XGBoost. Des indicateurs visuels (jauges de couleur) facilitent la supervision et la prise de décision.
+    \item la valeur effective utilisée lors du prétraitement ;
+    \item la contribution SHAP ;
+    \item la direction \texttt{toward\_fraud}, \texttt{toward\_legitimate} ou \texttt{neutral}.
 \end{itemize}
-Cette architecture valide la faisabilité d'une intégration de bout en bout, transformant un modèle d'apprentissage automatique théorique en un véritable outil de conformité opérationnel.
 
----
+Une valeur positive pousse la sortie brute vers la fraude ; une valeur négative pousse vers la légitimité. Les contributions sont triées par valeur absolue décroissante afin de mettre en évidence les facteurs les plus influents. La somme des contributions ajoutée à la valeur de base doit être proche de la sortie XGBoost brute. Cet écart d'additivité est calculé et conservé avec l'explication.
+
+Les résultats SHAP décrivent le comportement interne du modèle. Ils ne doivent pas être interprétés comme une preuve causale ni comme une justification comptable définitive.
+
+\subsection{Génération du rapport et persistance}
+Après les appels à \texttt{predict\_fraud} et \texttt{explain\_fraud}, le runner exige un rapport final avant de poursuivre. Le prompt système impose de ne pas inventer de valeurs, de distinguer les faits de la prédiction du modèle, d'évoquer explicitement les trois contributions dominantes et de ne pas présenter le score comme une probabilité calibrée.
+
+Le rapport final et les données structurées sont insérés dans \texttt{dbo.FraudReports}. Les colonnes enregistrées comprennent l'identifiant de la transaction, la classe prédite, le score, la sortie brute, la base SHAP, la méthode d'explication, les contributions SHAP au format JSON et le rapport IA.
+
+Cette architecture fournit une piste d'audit complète : les données d'entrée peuvent être comparées aux caractéristiques calculées, aux contributions SHAP et au rapport généré. Elle améliore la traçabilité opérationnelle tout en maintenant une distinction claire entre prédiction automatique, explication du modèle et décision humaine.
+
+\subsection{Limites actuelles}
+L'agent n'est pas une preuve autonome de fraude. Il peut échouer si Ollama n'est pas lancé, si le pilote ODBC SQL Server n'est pas disponible ou si \texttt{qwen3:1.7b} ne respecte pas suffisamment le format des outils. Les scores XGBoost restent non calibrés et les explications SHAP locales ne tiennent pas compte de l'historique comportemental du compte. Une validation humaine demeure nécessaire avant tout blocage ou signalement définitif.
 
 % --------------------------------------------------
 \section{Perspectives Deep Learning}
@@ -369,12 +485,21 @@ La structure temporelle du jeu de données suggère d'utiliser des réseaux LSTM
 \subsection{Réseaux de neurones sur graphes (GNN)}
 En modélisant les comptes sous forme de nœuds et les transactions sous forme de liens orientés, les réseaux GNN peuvent apprendre l'empreinte structurelle des comptes de destination, facilitant le démantèlement de réseaux de comptes mulets et de blanchiment.
 
----
-
 % --------------------------------------------------
 \section{Conclusion}
 % --------------------------------------------------
 
-Ce projet démontre l'efficacité opérationnelle des modèles d'apprentissage automatique supervisé pour la détection de la fraude dans les systèmes Mobile Money. Grâce à l'introduction intelligente des variables d'erreur de solde, le modèle XGBoost s'établit comme une solution championne offrant un excellent équilibre entre détection et faux positifs. Le déploiement sous forme d'API Flask permet une intégration aisée dans des infrastructures transactionnelles réelles. Les travaux futurs s'orienteront vers la mise en place d'un pipeline MLOps de réentraînement continu pour prévenir la dérive du concept.
+Ce projet démontre l'efficacité opérationnelle des modèles d'apprentissage automatique supervisé pour la détection de la fraude dans les systèmes Mobile Money. Grâce à l'introduction intelligente des variables d'erreur de solde, le modèle XGBoost s'établit comme une solution championne offrant un excellent équilibre entre détection et faux positifs, avec un coût de calcul compatible avec une inférence en temps réel.
+
+La couche agentique complète le modèle par une explication SHAP, un rapport généré localement via Ollama et une persistance SQL Server. L'application ASP.NET Core FraudMonitor fournit l'interface d'investigation et communique avec l'agent FastAPI, les deux applications échangeant indirectement par l'intermédiaire de la base partagée. Cette combinaison transforme une prédiction isolée en dossier d'investigation traçable. Elle conserve toutefois une limite essentielle : la contribution du modèle doit rester interprétée comme une aide à la décision et non comme une preuve définitive.
+
+Les travaux futurs s'orienteront vers la calibration des scores, l'intégration directe de l'agent au tableau de bord, la journalisation des décisions humaines, le monitoring MLOps et le réentraînement continu afin de prévenir la dérive du concept.
+
+\begin{thebibliography}{9}
+\bibitem{russellnorvig2021}
+Russell, S. J., \& Norvig, P. (2021).
+\textit{Artificial Intelligence: A Modern Approach} (4\textsuperscript{th} ed.).
+Pearson.
+\end{thebibliography}
 
 \end{document}

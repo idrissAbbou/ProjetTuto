@@ -1,0 +1,100 @@
+
+############################################
+# PYTHON
+############################################
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.conda/
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+
+############################################
+# PYTHON DEVELOPMENT TOOLS
+############################################
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+htmlcov/
+
+############################################
+# JUPYTER
+############################################
+
+.ipynb_checkpoints/
+
+############################################
+# ENVIRONMENT VARIABLES / SECRETS
+############################################
+
+.env
+.env.*
+!.env.example
+
+secrets.json
+
+############################################
+# DATASETS — LARGE FILES
+############################################
+
+AIML Dataset.csv
+creditcard.csv
+
+data/raw/
+datasets/
+
+############################################
+# GENERATED EXPERIMENT OUTPUTS
+############################################
+
+outputs/
+runs/
+artifacts/
+logs/
+*.log
+
+############################################
+# LOCAL DATABASES
+############################################
+
+*.db
+*.sqlite
+*.sqlite3
+
+############################################
+# LEGACY FLASK INSTANCE DATA
+############################################
+
+fraud_app/instance/
+
+############################################
+# LARGE DOWNLOADED MODEL WEIGHTS
+############################################
+
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+
+############################################
+# OPERATING SYSTEM
+############################################
+
+.DS_Store
+Thumbs.db
+desktop.ini
